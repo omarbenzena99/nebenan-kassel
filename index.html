@@ -229,7 +229,7 @@ section{padding:56px 0;scroll-margin-top:118px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
 .tab{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
 .tab[aria-selected="true"]{background:var(--burgundy);border-color:var(--burgundy);color:#f9f1e2}
-.slider{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:20px;padding:6px 20px 18px;margin:0 -20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.slider{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:20px;padding:6px 20px 18px;margin:0 -20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .slider::-webkit-scrollbar{display:none}
 @media(min-width:760px){.slider{padding-left:32px;padding-right:32px;margin:0 -32px;gap:22px;scroll-padding-left:32px}}
 .card{flex:0 0 min(80vw,360px);scroll-snap-align:start;background:#fbf5e9;border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:var(--shadow);container-type:inline-size}
@@ -757,70 +757,143 @@ function renderTabs(){
     b.addEventListener("click",function(){cat=b.getAttribute("data-cat");renderTabs();renderCards();});
   });
 }
-function renderCards(){
-  var t=T[lang],html="";
-  ITEMS.filter(function(i){return i.cat===cat;}).forEach(function(i){
-    var it=i[lang];
-    var titleLines=(it.lines||[it.n]).map(function(l){return "<span>"+esc(l)+"</span>";}).join("");
-    html+='<article class="card"><div class="poster">'
-      +'<img src="'+i.img+'" alt="'+esc(it.n)+'" loading="lazy">'
-      +'<div class="poster-title"><h3>'+titleLines+"</h3></div></div>"
-      +'<div class="card-body"><h4>'+esc(it.n)+"</h4><p>"+esc(it.d)+"</p>"+(i.price?'<span class="price">'+esc(i.price[lang])+"</span>":"")+"</div></article>";
-  });
-  slider.innerHTML=html;
-  slider.scrollLeft=0;
-  updateCounter();
+/* Featured highlights: auto-slide one card at a time, left to right
+   (cards move rightwards, next picture enters from the left), pause on
+   each card, seamless loop. DOM order is reversed with a clone set on
+   each side, so the logical order (Berry -> Espresso -> ...) is kept
+   while the motion flows L->R; landing on a clone set recentres
+   invisibly onto the identical real card. */
+var slideCount=0, slideStatic=false, autoTimer=null, autoResume=null, autoHold=false, autoVisible=false;
+var reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function cardHTML(i,idx,set){
+  var it=i[lang], clone=set!==2;
+  var titleLines=(it.lines||[it.n]).map(function(l){return "<span>"+esc(l)+"</span>";}).join("");
+  return '<article class="card" data-idx="'+idx+'" data-set="'+set+'"'+(clone?' aria-hidden="true"':"")+'>'
+    +'<div class="poster"><img src="'+i.img+'" alt="'+(clone?"":esc(it.n))+'" loading="lazy">'
+    +'<div class="poster-title"><h3>'+titleLines+"</h3></div></div>"
+    +'<div class="card-body"><h4>'+esc(it.n)+"</h4><p>"+esc(it.d)+"</p>"
+    +(i.price?'<span class="price">'+esc(i.price[lang])+"</span>":"")+"</div></article>";
 }
+function renderCards(){
+  var items=ITEMS.filter(function(i){return i.cat===cat;});
+  slideCount=items.length;
+  /* If every card fits (e.g. Wine on desktop), keep one normal set:
+     no clones, no duplicates, no auto-slide needed. */
+  slider.innerHTML=items.map(function(i,k){return cardHTML(i,k,2);}).join("");
+  slideStatic=slider.scrollWidth<=slider.clientWidth+4;
+  if(!slideStatic){
+    var html="";
+    [0,1,2,3,4].forEach(function(set){
+      for(var k=items.length-1;k>=0;k--){ html+=cardHTML(items[k],k,set); }
+    });
+    slider.innerHTML=html;
+  }
+  positionAt(0,false);
+  updateCounter();
+  scheduleAuto(3200);
+}
+function sliderPad(){ return parseFloat(getComputedStyle(slider).paddingLeft)||0; }
 function cardStep(){
   var c=slider.querySelector(".card");
-  return c?c.offsetWidth+18:320;
+  if(!c)return 320;
+  var gap=parseFloat(getComputedStyle(slider).columnGap)||18;
+  return c.offsetWidth+gap;
+}
+function copyWidth(){ return slideCount*cardStep(); }
+function cardTarget(card){ return card.offsetLeft-sliderPad(); }
+function realCard(idx){
+  return slider.querySelector('.card[data-set="2"][data-idx="'+idx+'"]');
+}
+function positionAt(idx,smooth){
+  var c=realCard(idx); if(!c)return;
+  if(smooth){ slider.scrollTo({left:cardTarget(c),behavior:"smooth"}); }
+  else{ slider.scrollLeft=cardTarget(c); }
+}
+function nearestCard(){
+  var target=slider.scrollLeft+sliderPad(), best=null, bestDiff=Infinity;
+  Array.prototype.forEach.call(slider.children,function(c){
+    var d=Math.abs(c.offsetLeft-target);
+    if(d<bestDiff){bestDiff=d;best=c;}
+  });
+  return best;
+}
+function currentIdx(){
+  var c=nearestCard();
+  return c?parseInt(c.getAttribute("data-idx"),10):0;
 }
 function updateCounter(){
-  var n=slider.children.length;
-  var idx=n?Math.min(n-1,Math.max(0,Math.round(slider.scrollLeft/cardStep()))):0;
-  counter.textContent=(idx+1)+" / "+n;
-  prevBtn.disabled=slider.scrollLeft<=4;
-  nextBtn.disabled=slider.scrollLeft>=slider.scrollWidth-slider.clientWidth-4;
+  if(!slideCount){counter.textContent="0 / 0";return;}
+  counter.textContent=(currentIdx()+1)+" / "+slideCount;
+  prevBtn.disabled=slideStatic;
+  nextBtn.disabled=slideStatic;
 }
-var ticking=false;
+/* Invisible recentre: if settled on a clone set, jump one copy width
+   onto the identical real card (no visual change). */
+function recenter(){
+  var c=nearestCard(); if(!c)return;
+  var set=parseInt(c.getAttribute("data-set"),10);
+  if(set!==2){ slider.scrollLeft+=(2-set)*copyWidth(); }
+}
+var scrollTick=false, settleTimer=null;
 slider.addEventListener("scroll",function(){
-  if(!ticking){ticking=true;requestAnimationFrame(function(){updateCounter();ticking=false;});}
+  if(!scrollTick){scrollTick=true;requestAnimationFrame(function(){updateCounter();scrollTick=false;});}
+  if(settleTimer)clearTimeout(settleTimer);
+  settleTimer=setTimeout(function(){recenter();updateCounter();},240);
 },{passive:true});
-prevBtn.addEventListener("click",function(){slider.scrollBy({left:-cardStep(),behavior:"smooth"});});
-nextBtn.addEventListener("click",function(){slider.scrollBy({left:cardStep(),behavior:"smooth"});pauseAuto(6000);});
-/* highlights auto-advance: pauses on touch/hover/focus, off-screen, hidden tab, reduced motion */
-var autoTimer=null,autoResume=null,autoVisible=false,autoHold=false;
-var reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function autoAdvance(){
-  if(autoHold||document.hidden||reduceMotion)return;
-  var r=slider.getBoundingClientRect();
-  if(r.bottom<80||r.top>window.innerHeight-80)return;
-  var max=slider.scrollWidth-slider.clientWidth;
-  if(max<=4)return;
-  if(slider.scrollLeft>=max-8){slider.scrollTo({left:0,behavior:"smooth"});}
-  else{slider.scrollBy({left:cardStep(),behavior:"smooth"});}
-  setTimeout(updateCounter,700);
+function slideOne(dir){ /* dir 1 = next picture (cards move right), -1 = previous */
+  recenter();
+  slider.scrollBy({left:-dir*cardStep(),behavior:reduceMotion?"auto":"smooth"});
+  setTimeout(updateCounter,750);
 }
-function startAuto(){if(autoTimer||reduceMotion)return;autoTimer=setInterval(autoAdvance,3400);}
+prevBtn.addEventListener("click",function(){slideOne(-1);pauseAuto(5000);});
+nextBtn.addEventListener("click",function(){slideOne(1);pauseAuto(5000);});
+function scheduleAuto(ms){
+  if(autoTimer)clearTimeout(autoTimer);
+  if(reduceMotion||slideStatic)return;
+  autoTimer=setTimeout(autoTick,ms||3200);
+}
+function autoTick(){
+  if(autoHold||document.hidden||reduceMotion||slideCount<2){scheduleAuto(800);return;}
+  var r=slider.getBoundingClientRect();
+  if(!autoVisible&&!(r.bottom>80&&r.top<window.innerHeight-80)){scheduleAuto(800);return;}
+  slideOne(1);
+  scheduleAuto(3200); /* ~0.7s slide + ~2.5s pause on the card */
+}
 function pauseAuto(ms){
   autoHold=true;
+  if(autoTimer)clearTimeout(autoTimer);
   if(autoResume)clearTimeout(autoResume);
-  autoResume=setTimeout(function(){autoHold=false;},ms||5000);
+  autoResume=setTimeout(function(){autoHold=false;scheduleAuto(600);},ms||4000);
 }
-["pointerdown","touchstart","wheel"].forEach(function(ev){
-  slider.addEventListener(ev,function(){pauseAuto(7000);},{passive:true});
+function holdAuto(){
+  autoHold=true;
+  if(autoTimer)clearTimeout(autoTimer);
+  if(autoResume)clearTimeout(autoResume);
+}
+["pointerdown","touchstart"].forEach(function(ev){
+  slider.addEventListener(ev,holdAuto,{passive:true});
 });
-slider.addEventListener("mouseenter",function(){autoHold=true;});
-slider.addEventListener("mouseleave",function(){pauseAuto(1200);});
-slider.addEventListener("focusin",function(){autoHold=true;});
-slider.addEventListener("focusout",function(){pauseAuto(1200);});
-prevBtn.addEventListener("click",function(){pauseAuto(6000);});
+["pointerup","pointercancel","touchend","touchcancel"].forEach(function(ev){
+  slider.addEventListener(ev,function(){pauseAuto(4000);},{passive:true});
+});
+slider.addEventListener("wheel",function(){pauseAuto(4000);},{passive:true});
+slider.addEventListener("pointerenter",function(e){if(e.pointerType==="mouse")holdAuto();});
+slider.addEventListener("pointerleave",function(e){if(e.pointerType==="mouse")pauseAuto(1500);});
+slider.addEventListener("focusin",holdAuto);
+slider.addEventListener("focusout",function(){pauseAuto(1500);});
 if("IntersectionObserver" in window){
-  new IntersectionObserver(function(es){autoVisible=es[0].isIntersecting;},{threshold:.35}).observe(slider);
+  new IntersectionObserver(function(es){autoVisible=es[0].isIntersecting;},{threshold:.25}).observe(slider);
 }else{autoVisible=true;}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)pauseAuto(1500);});
-startAuto();
-window.addEventListener("resize",updateCounter);
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  if(resizeTimer)clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){
+    var fits=slideCount*cardStep()+sliderPad()*2-cardStep()+ (slider.querySelector(".card")?slider.querySelector(".card").offsetWidth:0) <= slider.clientWidth+4;
+    if(fits!==slideStatic){renderCards();}
+    else{positionAt(currentIdx(),false);updateCounter();}
+  },160);
+});
 function renderHours(){
   var t=T[lang],today=berlinNow().day,html="";
   [1,2,3,4,5,6,0].forEach(function(d){
