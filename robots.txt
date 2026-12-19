@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nebenan-kassel.vercel.app/sitemap.xml
