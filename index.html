@@ -318,7 +318,9 @@ footer h4{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:upp
 .logo-word.gut{font-size:14.5px}
 .footer-links a:hover .ficon{background:#fff;border-color:#fff;color:var(--burgundy-deep)}
 .footer-hours{list-style:none;display:grid;gap:11px;color:rgba(243,231,211,.88);font-size:15px}
-.copy{margin-top:52px;padding-top:24px;border-top:1px solid rgba(243,231,211,.18);font-size:13.5px;color:rgba(243,231,211,.65)}
+.copy{margin-top:52px;padding-top:24px;border-top:1px solid rgba(243,231,211,.18);font-size:13.5px;color:rgba(243,231,211,.65);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 28px}
+.credit{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:15px;font-weight:600;letter-spacing:.02em;color:rgba(230,192,150,.88);text-decoration:none;border-bottom:1px solid rgba(230,192,150,.32);padding-bottom:2px;transition:color .2s,border-color .2s}
+.credit:hover{color:#fbf4e4;border-bottom-color:var(--beige)}
 :focus-visible{outline:3px solid var(--beige);outline-offset:2px;border-radius:6px}
 </style>
 </head>
@@ -510,7 +512,7 @@ footer h4{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:upp
         <ul class="footer-hours" id="footerHours"></ul>
       </div>
     </div>
-    <p class="copy">© Nebenan Café &amp; Vinothek · Querallee 33, 34119 Kassel</p>
+    <p class="copy"><span>© Nebenan Café &amp; Vinothek · Querallee 33, 34119 Kassel</span><a class="credit" href="https://instagram.com/wave7.studio" target="_blank" rel="noopener" data-i18n="createdBy">Mit ♥ erstellt von wave7 studio</a></p>
   </div>
 </footer>
 
@@ -556,7 +558,7 @@ var T={
   opensToday:function(h){return "Geschlossen · öffnet heute um "+h+" Uhr";},
   opensTomorrow:function(h){return "Geschlossen · öffnet morgen um "+h+" Uhr";},
   opensOn:function(d,h){return "Geschlossen · öffnet "+d+" um "+h+" Uhr";},
-  prev:"Zurück",next:"Weiter",theme:"Hell-/Dunkelmodus wechseln",
+  prev:"Zurück",next:"Weiter",theme:"Hell-/Dunkelmodus wechseln",createdBy:"Mit ♥ erstellt von wave7 studio",
   footerHours:["Di–Fr · 8–18 Uhr","Sa · 10–18 Uhr","So · 10–16 Uhr","Mo · Ruhetag"]},
  en:{heroEyebrow:"Café & Vinothek · Kassel",heroTag:"Coffee. Wine. Next door.",
   heroSub:"Coffee and breakfast in the morning, Bread Club at lunch, plus tastings and Swabian wines to take home.",
@@ -583,7 +585,7 @@ var T={
   opensToday:function(h){return "Closed · opens today at "+h+":00";},
   opensTomorrow:function(h){return "Closed · opens tomorrow at "+h+":00";},
   opensOn:function(d,h){return "Closed · opens "+d+" at "+h+":00";},
-  prev:"Previous",next:"Next",theme:"Toggle light / dark mode",
+  prev:"Previous",next:"Next",theme:"Toggle light / dark mode",createdBy:"Created with ♥ by wave7 studio",
   footerHours:["Tue–Fri · 8:00–18:00","Sat · 10:00–18:00","Sun · 10:00–16:00","Mon · closed"]}
 };
 var lang=document.documentElement.lang==="en"?"en":"de", cat="drinks";
