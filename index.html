@@ -319,8 +319,12 @@ footer h4{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:upp
 .footer-links a:hover .ficon{background:#fff;border-color:#fff;color:var(--burgundy-deep)}
 .footer-hours{list-style:none;display:grid;gap:11px;color:rgba(243,231,211,.88);font-size:15px}
 .copy{margin-top:52px;padding-top:24px;border-top:1px solid rgba(243,231,211,.18);font-size:13.5px;color:rgba(243,231,211,.65);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 28px}
-.credit{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:15px;font-weight:600;letter-spacing:.02em;color:rgba(230,192,150,.88);text-decoration:none;border-bottom:1px solid rgba(230,192,150,.32);padding-bottom:2px;transition:color .2s,border-color .2s}
-.credit:hover{color:#fbf4e4;border-bottom-color:var(--beige)}
+.credit-bar{margin-top:22px;padding-top:20px;border-top:1px solid rgba(243,231,211,.12);text-align:center}
+.credit{display:inline-flex;align-items:center;justify-content:center;gap:.38em;font-family:"Archivo",system-ui,sans-serif;font-style:normal;font-size:13px;font-weight:500;letter-spacing:.04em;line-height:1.4;color:rgba(243,231,211,.72);text-decoration:none;transition:color .2s}
+.credit:hover{color:#fbf4e4}
+.credit-heart{width:14px;height:14px;flex:none;color:#e0245e;fill:#e0245e;vertical-align:middle;transform-origin:center;animation:credit-heart-pulse 1.8s ease-in-out infinite}
+@keyframes credit-heart-pulse{0%,100%{transform:scale(1)}12%{transform:scale(1.18)}24%{transform:scale(1)}36%{transform:scale(1.12)}48%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.credit-heart{animation:none}}
 :focus-visible{outline:3px solid var(--beige);outline-offset:2px;border-radius:6px}
 </style>
 </head>
@@ -512,7 +516,8 @@ footer h4{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:upp
         <ul class="footer-hours" id="footerHours"></ul>
       </div>
     </div>
-    <p class="copy"><span>© Nebenan Café &amp; Vinothek · Querallee 33, 34119 Kassel</span><a class="credit" href="https://instagram.com/wave7.studio" target="_blank" rel="noopener" data-i18n="createdBy">Mit ♥ erstellt von wave7 studio</a></p>
+    <p class="copy"><span>© Nebenan Café &amp; Vinothek · Querallee 33, 34119 Kassel</span></p>
+    <p class="credit-bar"><a class="credit" id="creditLink" href="https://instagram.com/wave7.studio" target="_blank" rel="noopener" aria-label="Mit ♥ erstellt von wave7 studio"><span data-i18n="createdByBefore">Mit</span><svg class="credit-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span data-i18n="createdByAfter">erstellt von wave7 studio</span></a></p>
   </div>
 </footer>
 
@@ -558,7 +563,7 @@ var T={
   opensToday:function(h){return "Geschlossen · öffnet heute um "+h+" Uhr";},
   opensTomorrow:function(h){return "Geschlossen · öffnet morgen um "+h+" Uhr";},
   opensOn:function(d,h){return "Geschlossen · öffnet "+d+" um "+h+" Uhr";},
-  prev:"Zurück",next:"Weiter",theme:"Hell-/Dunkelmodus wechseln",createdBy:"Mit ♥ erstellt von wave7 studio",
+  prev:"Zurück",next:"Weiter",theme:"Hell-/Dunkelmodus wechseln",createdBy:"Mit ♥ erstellt von wave7 studio",createdByBefore:"Mit",createdByAfter:"erstellt von wave7 studio",
   footerHours:["Di–Fr · 8–18 Uhr","Sa · 10–18 Uhr","So · 10–16 Uhr","Mo · Ruhetag"]},
  en:{heroEyebrow:"Café & Vinothek · Kassel",heroTag:"Coffee. Wine. Next door.",
   heroSub:"Coffee and breakfast in the morning, Bread Club at lunch, plus tastings and Swabian wines to take home.",
@@ -585,7 +590,7 @@ var T={
   opensToday:function(h){return "Closed · opens today at "+h+":00";},
   opensTomorrow:function(h){return "Closed · opens tomorrow at "+h+":00";},
   opensOn:function(d,h){return "Closed · opens "+d+" at "+h+":00";},
-  prev:"Previous",next:"Next",theme:"Toggle light / dark mode",createdBy:"Created with ♥ by wave7 studio",
+  prev:"Previous",next:"Next",theme:"Toggle light / dark mode",createdBy:"Created with ♥ by wave7 studio",createdByBefore:"Created with",createdByAfter:"by wave7 studio",
   footerHours:["Tue–Fri · 8:00–18:00","Sat · 10:00–18:00","Sun · 10:00–16:00","Mon · closed"]}
 };
 var lang=document.documentElement.lang==="en"?"en":"de", cat="drinks";
@@ -721,6 +726,7 @@ function applyLang(){
   $("themeBtn").setAttribute("aria-label",t.theme);
   $("navCall").setAttribute("aria-label",t.navCall);
   $("navCall").setAttribute("title",t.navCall);
+  $("creditLink").setAttribute("aria-label",t.createdBy);
   renderTabs();renderCards();renderFullMenu();renderHours();renderStatus();renderStamps();
 }
 var langBtn=$("langBtn"),langMenu=$("langMenu");
