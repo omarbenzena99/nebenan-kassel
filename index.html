@@ -402,6 +402,22 @@ footer{padding:44px 0 calc(32px + max(env(safe-area-inset-bottom,0px),var(--bott
 .legal p{max-width:760px;line-height:1.6}
 .copy{margin-top:34px}
 :focus-visible{outline:3px solid var(--beige);outline-offset:2px;border-radius:6px}
+
+/* ---------- hero CTA alignment + equal footer logo buttons ---------- */
+.hero-ctas{width:min(100%,560px);display:grid;grid-template-columns:1.15fr .85fr 1.3fr;gap:10px;margin-top:22px;align-items:stretch}
+.hero-cta,.hero-cta2{margin-top:0!important;height:50px;min-height:50px;padding:0 12px;font-size:15px;justify-content:center;text-align:center;white-space:nowrap;box-sizing:border-box}
+.hero-cta{gap:8px}
+.footer-links .ficon{width:148px;min-width:148px;max-width:148px;height:42px;padding:0 10px;box-sizing:border-box}
+@media(max-width:480px){
+.hero-in{padding-top:22px;padding-bottom:34px}
+.hero h1{font-size:clamp(44px,12vw,56px)}
+.hero-tag{font-size:19px;margin-top:6px}
+.hero-info{margin-top:12px;padding:8px 14px;font-size:12.5px;gap:4px 10px;border-radius:20px;max-width:100%}
+.hero-arch{width:min(74vw,300px);margin-top:20px}
+.hero-ctas{grid-template-columns:1.1fr .8fr 1.35fr;gap:8px;margin-top:20px}
+.hero-cta,.hero-cta2{height:48px;min-height:48px;padding:0 6px;font-size:13.5px}
+.footer-links .ficon{width:140px;min-width:140px;max-width:140px}
+}
 </style>
 </head>
 <body id="top">
